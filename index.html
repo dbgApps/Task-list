@@ -102,8 +102,9 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
 .btn:disabled{opacity:.4;cursor:default}
 .row.new .mic{position:absolute;right:8px;top:5px}
 .row.new:not(.idle){padding-right:48px}
-.row.new.idle{justify-content:center;padding:0 0 1px}
-.row.new.idle .tx,.row.new.idle .grip{display:none}
+.row.new.idle .tx{display:none}
+.row.new .tx{margin-left:30px}
+.addp{flex:none;width:28px;height:36px;border:0;background:transparent;font:inherit;font-size:28px;font-weight:300;line-height:1;color:#333;cursor:pointer;display:grid;place-items:center;padding:0}
 :focus-visible{outline:2px solid #111;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -119,7 +120,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
   <div id="foot">
     <div id="fr"><span id="count"></span>
       <label class="sw"><input type="checkbox" id="showDone"> Mostrar completadas</label></div>
-    <div id="cr"><span>© DBGApps Tareas v5.3</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
+    <div id="cr"><span>© DBGApps Tareas v5.4</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
   </div>
   <section id="note" hidden aria-label="Nota">
     <div id="nh"><button class="ib" id="nBack" aria-label="Volver">←</button>
@@ -253,8 +254,7 @@ function renderList(){
   layout(t).forEach(o=>list.append(rowEl(o.k,o.depth,o.num,o.kids)));
 
   const nr=el('div','row new idle');
-  nr.append(el('span','grip'));
-  const plus=el('button','cb');plus.type='button';plus.textContent='+';plus.setAttribute('aria-label','Añadir tarea');
+  const plus=el('button','addp');plus.type='button';plus.textContent='+';plus.setAttribute('aria-label','Añadir tarea');
   const me=ni=el('input','tx');me.type='text';me.enterKeyHint='done';me.autocomplete='off';
   me.setAttribute('aria-label','Nueva tarea');
   const setIdle=()=>nr.classList.toggle('idle',document.activeElement!==me&&!me.value.trim()&&!(dict&&dict.input===me));
@@ -420,6 +420,17 @@ $('nTitle').onblur=()=>{if(!openK)return;if(!$('nTitle').value.trim())$('nTitle'
 $('nBody').oninput=()=>{if(openK){openK.body=$('nBody').value;save()}};
 if(SR)$('nMic').onclick=()=>toggleDict($('nBody'),$('nMic'),[$('nMic'),$('nBody')]);
 else $('nMic').style.display='none';
+
+/* ---------- tocar fuera de un título en edición = terminar la edición ---------- */
+let tapXY=null;
+document.addEventListener('pointerdown',e=>{tapXY=[e.clientX,e.clientY]},true);
+document.addEventListener('pointerup',e=>{
+  const a=document.activeElement;
+  if(!a||!tapXY||!a.matches('input.tx,#nTitle'))return;
+  if(Math.hypot(e.clientX-tapXY[0],e.clientY-tapXY[1])>10)return;   // arrastrar/desplazar no cuenta
+  if(a.contains(e.target)||e.target.closest('.mic,.addp,dialog'))return;
+  a.blur();
+},true);
 
 /* ---------- pulsación larga: borrar ---------- */
 function longPress(e,k){
