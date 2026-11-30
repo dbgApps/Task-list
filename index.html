@@ -29,7 +29,7 @@ body{background:#e4e8ed;font:17px/1.2 "Avenir Next","Segoe UI",system-ui,sans-se
 .tab.drop{outline:3px solid var(--ink);outline-offset:-3px;opacity:1}
 .ib{flex:none;width:38px;height:38px;margin-bottom:2px;border:0;border-radius:50%;background:transparent;font-size:20px;cursor:pointer;color:#333}
 .ib:hover{background:rgba(0,0,0,.07)}
-#list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;background-color:var(--bg,#FFF3B0);
+#list{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;background-color:var(--bg,#FFF3B0);
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--row) - 1px),var(--line) calc(var(--row) - 1px) var(--row));
   background-attachment:local;overscroll-behavior:contain}
 .row{flex:none;height:var(--row);display:flex;align-items:center;gap:6px;padding:0 10px 1px 4px;position:relative}
@@ -118,7 +118,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.6</span></div></div>
+<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.7</span></div></div>
 <main id="card">
   <div id="top">
     <div id="tabs" role="tablist"></div>
@@ -129,7 +129,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
   <div id="foot">
     <div id="fr"><span id="count"></span>
       <label class="sw"><input type="checkbox" id="showDone"> Mostrar completadas</label></div>
-    <div id="cr"><span>© DBGApps SNT v5.6</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
+    <div id="cr"><span>© DBGApps SNT v5.7</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
   </div>
   <section id="note" hidden aria-label="Nota">
     <div id="nh"><button class="ib" id="nBack" aria-label="Volver">←</button>
@@ -233,7 +233,7 @@ function layout(t){
   let n=0;const rn=new Map();roots.forEach(x=>{if(x.project||kids(x).length)rn.set(x.id,++n)});
   const order=S.showDone?[...roots.filter(x=>!x.done),...roots.filter(x=>x.done)]:roots.filter(x=>!x.done);
   const out=[];
-  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length,cnt:ks.length?[ks.filter(vis).length,[...ids(t,x)].filter(i=>i!==x.id&&vis(byId.get(i))).length]:null});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
+  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length,cnt:!num?null:!ks.length?[1,1]:[ks.filter(vis).length,[...ids(t,x)].filter(i=>i!==x.id&&vis(byId.get(i))).length]});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
   order.forEach(x=>walk(x,0,rn.has(x.id)?String(rn.get(x.id)):''));
   return out;
 }
@@ -444,6 +444,25 @@ if(SR){
   });
 }else{$('nMic').style.display='none';$('nMicB').style.display='none'}
 
+/* ---------- deslizar la lista a izquierda/derecha = pestaña siguiente/anterior ---------- */
+let swp=null;
+const list0=$('list');
+list0.addEventListener('pointerdown',e=>{
+  swp=null;
+  if(e.pointerType==='mouse'||e.target===document.activeElement||e.target.closest('.grip,.cb,.nbtn,.num,.mic,.addp'))return;
+  swp={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId};
+});
+list0.addEventListener('pointerup',e=>{
+  const a=swp;swp=null;if(!a||e.pointerId!==a.id)return;
+  const dx=e.clientX-a.x,dy=e.clientY-a.y;
+  if(Date.now()-a.t>800||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
+  const i=S.tabs.findIndex(t=>t.id===S.active),j=i+(dx<0?1:-1);
+  if(j<0||j>=S.tabs.length)return;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  S.active=S.tabs[j].id;save();render();
+});
+list0.addEventListener('pointercancel',()=>{swp=null});
+
 /* ---------- tocar fuera de un título en edición = terminar la edición ---------- */
 let tapXY=null;
 document.addEventListener('pointerdown',e=>{tapXY=[e.clientX,e.clientY]},true);
@@ -589,7 +608,7 @@ $('grip').addEventListener('pointerdown',e=>{
 });
 addEventListener('resize',applySize);
 
-const APP='SNT',VER='5.6';
+const APP='SNT',VER='5.7';
 $('splashT').firstElementChild.textContent=APP+' v'+VER;
 $('cr').firstElementChild.textContent='© DBGApps '+APP+' v'+VER;
 setTimeout(()=>{const sp=$('splash');if(sp)sp.remove()},1800);
