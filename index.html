@@ -118,7 +118,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.7b</span></div></div>
+<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.8</span></div></div>
 <main id="card">
   <div id="top">
     <div id="tabs" role="tablist"></div>
@@ -129,7 +129,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
   <div id="foot">
     <div id="fr"><span id="count"></span>
       <label class="sw"><input type="checkbox" id="showDone"> Mostrar completadas</label></div>
-    <div id="cr"><span>© DBGApps SNT v5.7b</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
+    <div id="cr"><span>© DBGApps SNT v5.8</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
   </div>
   <section id="note" hidden aria-label="Nota">
     <div id="nh"><button class="ib" id="nBack" aria-label="Volver">←</button>
@@ -305,7 +305,7 @@ function hoverScroll(n){
     const r=n.getBoundingClientRect();
     n.scrollLeft=m*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
   });
-  n.addEventListener('pointerleave',()=>{if(document.activeElement!==n)n.scrollLeft=0});
+  n.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&document.activeElement!==n)n.scrollLeft=0});
 }
 
 function rowEl(k,depth=0,num='',nk=0,cnt=null){
@@ -445,15 +445,23 @@ if(SR){
 }else{$('nMic').style.display='none';$('nMicB').style.display='none'}
 
 /* ---------- deslizar la lista a izquierda/derecha = pestaña siguiente/anterior ---------- */
-let swp=null;
+let swp=null,dragged=false;
 const list0=$('list');
 list0.addEventListener('pointerdown',e=>{
-  swp=null;
+  swp=null;dragged=false;
   if(e.pointerType==='mouse'||e.target===document.activeElement||e.target.closest('.grip,.cb,.nbtn,.num,.mic,.addp'))return;
-  swp={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId};
+  const row=e.target.closest('.row:not(.new)'),tx=row&&row.querySelector('.tx');
+  swp={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId,tx,sl:tx?tx.scrollLeft:0};
+});
+list0.addEventListener('pointermove',e=>{
+  const a=swp;if(!a||!a.tx||e.pointerId!==a.id)return;
+  const dx=e.clientX-a.x,dy=e.clientY-a.y;
+  if(!dragged&&(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)))return;
+  dragged=true;a.tx.scrollLeft=a.sl-dx;           // el texto de la entrada sigue al dedo
 });
 list0.addEventListener('pointerup',e=>{
   const a=swp;swp=null;if(!a||e.pointerId!==a.id)return;
+  if(a.tx){if(dragged)suppress=true;return}      // sobre una entrada: nunca cambia de pestaña
   const dx=e.clientX-a.x,dy=e.clientY-a.y;
   if(Date.now()-a.t>800||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
   const i=S.tabs.findIndex(t=>t.id===S.active),j=i+(dx<0?1:-1);
@@ -461,6 +469,7 @@ list0.addEventListener('pointerup',e=>{
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   S.active=S.tabs[j].id;save();render();
 });
+list0.addEventListener('touchend',e=>{if(dragged&&e.cancelable)e.preventDefault()},{passive:false});
 list0.addEventListener('pointercancel',()=>{swp=null});
 
 /* ---------- tocar fuera de un título en edición = terminar la edición ---------- */
@@ -608,7 +617,7 @@ $('grip').addEventListener('pointerdown',e=>{
 });
 addEventListener('resize',applySize);
 
-const APP='SNT',VER='5.7b';
+const APP='SNT',VER='5.8';
 $('splashT').firstElementChild.textContent=APP+' v'+VER;
 $('cr').firstElementChild.textContent='© DBGApps '+APP+' v'+VER;
 setTimeout(()=>{const sp=$('splash');if(sp)sp.remove()},1800);
