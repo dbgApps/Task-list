@@ -1,7 +1,7 @@
 {
-  "name": "Mis tareas",
-  "short_name": "Tareas",
-  "description": "Lista de tareas pendientes con pestañas de colores",
+  "name": "SNT",
+  "short_name": "SNT",
+  "description": "SNT: lista de tareas, notas y proyectos",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,17 @@
   "theme_color": "#e4e8ed",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mis tareas</title>
+<title>SNT</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e4e8ed">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tareas">
+<meta name="apple-mobile-web-app-title" content="SNT">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -89,8 +89,7 @@ dialog input[type=text]{width:100%;font:inherit;padding:9px 10px;border:1.5px so
 #nh .ib{margin:0}
 #nTitle{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:700;border:0;background:transparent;padding:6px;outline:none;border-radius:6px;color:var(--ink)}
 #nTitle:focus{background:rgba(255,255,255,.5)}
-#nBody{flex:1;min-height:0;border:0;resize:none;outline:none;font:inherit;line-height:32px;color:var(--ink);padding:0 16px 40px;
-  background-color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--line) 31px 32px);background-attachment:local}
+#nBody{display:block;flex:none;width:100%;height:32px;min-height:32px;border:0;resize:none;overflow:hidden;outline:none;font:inherit;line-height:32px;color:var(--ink);padding:0 16px;background:transparent}
 .num{flex:none;font-size:13px;font-weight:700;color:#333;background:rgba(255,255,255,.55);border-radius:5px;padding:2px 5px}
 button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28px}
 .row.project .tx{font-weight:700}
@@ -105,11 +104,21 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
 .row.new.idle .tx{display:none}
 .row.new .tx{margin-left:30px}
 .addp{flex:none;width:28px;height:36px;border:0;background:transparent;font:inherit;font-size:28px;font-weight:300;line-height:1;color:#333;cursor:pointer;display:grid;place-items:center;padding:0}
+#splash{position:fixed;inset:0;z-index:200;background:#e4e8ed;display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;pointer-events:none;animation:splashOut .4s ease 1.3s forwards}
+#splash img{border-radius:24px;box-shadow:0 8px 24px rgba(30,40,60,.2)}
+#splashT{display:flex;align-items:center;font-size:30px;font-weight:700;letter-spacing:.5px;color:#111}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation:none}}
+.cnt{flex:none;font-size:12px;font-weight:600;color:#333}
+#nWrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--line) 31px 32px);background-attachment:local}
+#nBlank{flex:1;min-height:48px}
+#nMicB{position:absolute;right:10px;bottom:44px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 :focus-visible{outline:2px solid #111;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.6</span></div></div>
 <main id="card">
   <div id="top">
     <div id="tabs" role="tablist"></div>
@@ -120,13 +129,14 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
   <div id="foot">
     <div id="fr"><span id="count"></span>
       <label class="sw"><input type="checkbox" id="showDone"> Mostrar completadas</label></div>
-    <div id="cr"><span>© DBGApps Tareas v5.5</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
+    <div id="cr"><span>© DBGApps SNT v5.6</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
   </div>
   <section id="note" hidden aria-label="Nota">
     <div id="nh"><button class="ib" id="nBack" aria-label="Volver">←</button>
       <input id="nTitle" type="text" maxlength="200" autocomplete="off" aria-label="Título de la nota">
       <button class="ib" id="nMic" aria-label="Dictar">🎤</button></div>
-    <textarea id="nBody" placeholder="Escribe la nota…" aria-label="Texto de la nota"></textarea>
+    <div id="nWrap"><textarea id="nBody" placeholder="Escribe la nota…" aria-label="Texto de la nota"></textarea><div id="nBlank"></div></div>
+    <button class="mic" id="nMicB" aria-label="Dictar en el texto de la nota">🎤</button>
   </section>
   <div id="grip" title="Cambiar tamaño" aria-label="Cambiar tamaño"></div>
 </main>
@@ -217,13 +227,13 @@ function ids(t,k){const s=new Set([k.id]);let ch=true;while(ch){ch=false;t.tasks
 function normalize(t){const m=new Map(t.tasks.map(x=>[x.id,x]));t.tasks.forEach(x=>{if(!x.done){let p=m.get(x.parent);while(p){p.done=false;p=m.get(p.parent)}}})}
 /* orden de pantalla y numeración (1, 1.1, 1.1.2…) calculados al momento */
 function layout(t){
-  const have=new Set(t.tasks.map(x=>x.id)),by=new Map();
+  const have=new Set(t.tasks.map(x=>x.id)),by=new Map(),byId=new Map(t.tasks.map(x=>[x.id,x])),vis=y=>S.showDone||!y.done;
   t.tasks.forEach(x=>{const p=x.parent&&have.has(x.parent)?x.parent:null;if(!by.has(p))by.set(p,[]);by.get(p).push(x)});
   const kids=x=>by.get(x.id)||[],roots=by.get(null)||[];
   let n=0;const rn=new Map();roots.forEach(x=>{if(x.project||kids(x).length)rn.set(x.id,++n)});
   const order=S.showDone?[...roots.filter(x=>!x.done),...roots.filter(x=>x.done)]:roots.filter(x=>!x.done);
   const out=[];
-  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
+  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length,cnt:ks.length?[ks.filter(vis).length,[...ids(t,x)].filter(i=>i!==x.id&&vis(byId.get(i))).length]:null});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
   order.forEach(x=>walk(x,0,rn.has(x.id)?String(rn.get(x.id)):''));
   return out;
 }
@@ -251,7 +261,7 @@ function renderList(){
   const t=cur(),list=$('list');
   list.style.setProperty('--bg',t.color);
   list.innerHTML='';
-  layout(t).forEach(o=>list.append(rowEl(o.k,o.depth,o.num,o.kids)));
+  layout(t).forEach(o=>list.append(rowEl(o.k,o.depth,o.num,o.kids,o.cnt)));
 
   const nr=el('div','row new idle');
   const plus=el('button','addp');plus.type='button';plus.textContent='+';plus.setAttribute('aria-label','Añadir tarea');
@@ -298,7 +308,7 @@ function hoverScroll(n){
   n.addEventListener('pointerleave',()=>{if(document.activeElement!==n)n.scrollLeft=0});
 }
 
-function rowEl(k,depth=0,num='',nk=0){
+function rowEl(k,depth=0,num='',nk=0,cnt=null){
   const r=el('div','row'+(k.done?' done':'')+(k.note?' note':'')+(k.project?' project':''));r.dataset.id=k.id;r.dataset.d=depth;r.style.paddingLeft=(4+Math.min(depth,6)*16)+'px';
   const g=el('span','grip');g.textContent='⠿';g.setAttribute('aria-label','Arrastrar para ordenar o mover');
   const cb=el('input','cb');cb.type='checkbox';cb.checked=k.done;cb.setAttribute('aria-label','Completada');
@@ -309,6 +319,7 @@ function rowEl(k,depth=0,num='',nk=0){
   };
   r.append(g,cb);
   if(num){const nm=el(nk?'button':'span','num');nm.textContent=(nk?(k.open?'▾ ':'▸ '):'')+num;if(nk){nm.type='button';nm.setAttribute('aria-expanded',String(!!k.open));nm.setAttribute('aria-label',k.open?'Cerrar lo que cuelga':'Abrir lo que cuelga');nm.onclick=()=>{k.open=!k.open;save();renderList()}}r.append(nm)}
+  if(cnt){const cn=el('span','cnt');cn.textContent='('+cnt[0]+'/'+cnt[1]+')';cn.title='Entradas del nivel inmediato / de todos los niveles inferiores';r.append(cn)}
   if(k.project){const pi=el('span','nic');pi.textContent='📁';pi.setAttribute('aria-hidden','true');r.append(pi)}
   let tx;
   if(k.note){
@@ -321,7 +332,7 @@ function rowEl(k,depth=0,num='',nk=0){
     tx=el('input','tx');tx.type='text';tx.value=k.text;tx.autocomplete='off';tx.enterKeyHint='done';
     tx.onfocus=()=>{tx.dataset.old=k.text};
     tx.oninput=()=>{k.text=tx.value;save()};
-    tx.onblur=()=>{const v=tx.value.trim();if(!v){k.text=tx.dataset.old;tx.value=k.text}else{k.text=v;tx.value=v}save()};
+    tx.onblur=()=>{tx.dataset.pos=tx.selectionEnd;const v=tx.value.trim();if(!v){k.text=tx.dataset.old;tx.value=k.text}else{k.text=v;tx.value=v}save()};
     tx.onkeydown=e=>{if(e.key==='Enter')tx.blur()};
     r.append(tx);
   }
@@ -338,10 +349,16 @@ function rowEl(k,depth=0,num='',nk=0){
 /* ---------- dictado continuo: no se cierra hasta pulsar fuera ---------- */
 function startDict(input,btn,zone){
   stopDict();
-  const d=dict={input,btn,zone,base:input.value,fin:'',rec:null,active:true};
+  const v0=input.value;
+  let pos=document.activeElement===input?input.selectionEnd:(input.dataset.pos!==undefined?+input.dataset.pos:input.selectionEnd);
+  if(pos==null||pos>v0.length)pos=v0.length;
+  const d=dict={input,btn,zone,pre:v0.slice(0,pos),post:v0.slice(pos),fin:'',rec:null,active:true};
   const show=it=>{
     const p=[d.fin,it.trim()].filter(Boolean).join(' ');
-    input.value=p?(d.base&&!/\s$/.test(d.base)?d.base+' ':d.base)+p:d.base;
+    if(!p){input.value=d.pre+d.post;return}
+    const a=d.pre&&!/\s$/.test(d.pre)?' ':'',z=d.post&&!/^\s/.test(d.post)?' ':'';
+    input.value=d.pre+a+p+z+d.post;
+    const c=(d.pre+a+p).length;try{input.setSelectionRange(c,c)}catch(_){}
     input.dispatchEvent(new Event('input'));
   };
   const begin=()=>{
@@ -406,7 +423,7 @@ function openMenu(k,tx,btn,r){
 /* ---------- notas ---------- */
 function openNote(k){
   openK=k;const n=$('note');n.style.setProperty('--bg',cur().color);
-  $('nTitle').value=k.text;$('nBody').value=k.body||'';n.hidden=false;
+  $('nTitle').value=k.text;$('nBody').value=k.body||'';n.hidden=false;fitBody();
   history.pushState({n:1},'');
   if(!k.body)$('nBody').focus();
 }
@@ -416,9 +433,16 @@ addEventListener('popstate',()=>{if(openK)closeNote()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openK)history.back()});
 $('nTitle').oninput=()=>{if(openK&&$('nTitle').value.trim()){openK.text=$('nTitle').value;save()}};
 $('nTitle').onblur=()=>{if(!openK)return;if(!$('nTitle').value.trim())$('nTitle').value=openK.text;save()};
-$('nBody').oninput=()=>{if(openK){openK.body=$('nBody').value;save()}};
-if(SR)$('nMic').onclick=()=>toggleDict($('nBody'),$('nMic'),[$('nMic'),$('nBody')]);
-else $('nMic').style.display='none';
+function fitBody(){const b=$('nBody');b.style.height='auto';b.style.height=Math.max(32,b.scrollHeight)+'px'}
+$('nBody').oninput=()=>{if(openK){openK.body=$('nBody').value;save()}fitBody()};
+new ResizeObserver(()=>{if(!$('note').hidden)fitBody()}).observe($('nWrap'));
+$('nBlank').onclick=()=>{const a=document.activeElement;if(a===$('nBody')||a===$('nTitle'))a.blur()};
+if(SR){
+  [['nMic','nTitle'],['nMicB','nBody']].forEach(([m,f])=>{
+    $(m).onpointerdown=e=>e.preventDefault();
+    $(m).onclick=()=>toggleDict($(f),$(m),[$(m),$(f)]);
+  });
+}else{$('nMic').style.display='none';$('nMicB').style.display='none'}
 
 /* ---------- tocar fuera de un título en edición = terminar la edición ---------- */
 let tapXY=null;
@@ -427,7 +451,7 @@ document.addEventListener('pointerup',e=>{
   const a=document.activeElement;
   if(!a||!tapXY||!a.matches('input.tx,#nTitle'))return;
   if(Math.hypot(e.clientX-tapXY[0],e.clientY-tapXY[1])>10)return;   // arrastrar/desplazar no cuenta
-  if(a.contains(e.target)||e.target.closest('.mic,.addp,dialog'))return;
+  if(a.contains(e.target)||e.target.closest('.mic,.addp,dialog,#nMic'))return;
   a.blur();
 },true);
 
@@ -565,6 +589,10 @@ $('grip').addEventListener('pointerdown',e=>{
 });
 addEventListener('resize',applySize);
 
+const APP='SNT',VER='5.6';
+$('splashT').firstElementChild.textContent=APP+' v'+VER;
+$('cr').firstElementChild.textContent='© DBGApps '+APP+' v'+VER;
+setTimeout(()=>{const sp=$('splash');if(sp)sp.remove()},1800);
 render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
