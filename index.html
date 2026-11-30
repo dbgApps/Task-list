@@ -118,7 +118,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.7</span></div></div>
+<div id="splash" aria-hidden="true"><div></div><img src="icon-192.png" alt="" width="112" height="112"><div id="splashT"><span>SNT v5.7b</span></div></div>
 <main id="card">
   <div id="top">
     <div id="tabs" role="tablist"></div>
@@ -129,7 +129,7 @@ button.num{border:0;font-family:inherit;cursor:pointer;color:#111;min-height:28p
   <div id="foot">
     <div id="fr"><span id="count"></span>
       <label class="sw"><input type="checkbox" id="showDone"> Mostrar completadas</label></div>
-    <div id="cr"><span>© DBGApps SNT v5.7</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
+    <div id="cr"><span>© DBGApps SNT v5.7b</span><button id="clean" type="button" title="Borrar definitivamente las entradas completadas">🧹 Limpiar</button></div>
   </div>
   <section id="note" hidden aria-label="Nota">
     <div id="nh"><button class="ib" id="nBack" aria-label="Volver">←</button>
@@ -233,7 +233,7 @@ function layout(t){
   let n=0;const rn=new Map();roots.forEach(x=>{if(x.project||kids(x).length)rn.set(x.id,++n)});
   const order=S.showDone?[...roots.filter(x=>!x.done),...roots.filter(x=>x.done)]:roots.filter(x=>!x.done);
   const out=[];
-  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length,cnt:!num?null:!ks.length?[1,1]:[ks.filter(vis).length,[...ids(t,x)].filter(i=>i!==x.id&&vis(byId.get(i))).length]});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
+  const walk=(x,d,num)=>{if(!S.showDone&&x.done)return;const ks=kids(x);out.push({k:x,depth:d,num,kids:ks.length,cnt:!num?null:!ks.length?[0,0]:[ks.filter(vis).length,[...ids(t,x)].filter(i=>i!==x.id&&vis(byId.get(i))).length]});if(x.open)ks.forEach((c,i)=>walk(c,d+1,num+'.'+(i+1)))};
   order.forEach(x=>walk(x,0,rn.has(x.id)?String(rn.get(x.id)):''));
   return out;
 }
@@ -608,7 +608,7 @@ $('grip').addEventListener('pointerdown',e=>{
 });
 addEventListener('resize',applySize);
 
-const APP='SNT',VER='5.7';
+const APP='SNT',VER='5.7b';
 $('splashT').firstElementChild.textContent=APP+' v'+VER;
 $('cr').firstElementChild.textContent='© DBGApps '+APP+' v'+VER;
 setTimeout(()=>{const sp=$('splash');if(sp)sp.remove()},1800);
